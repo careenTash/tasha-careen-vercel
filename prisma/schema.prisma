@@ -1,0 +1,59 @@
+// This is your Prisma schema file
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  sessions     Session[]
+  trades       Trade[]
+  preferences  UserPreference?
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Trade {
+  id           String   @id @default(cuid())
+  userId       String
+  derivTradeId String?
+  symbol       String
+  tradeType    String
+  amount       Float
+  entryPrice   Float?
+  exitPrice    Float?
+  profit       Float?
+  status       String   @default("open")
+  openedAt     DateTime @default(now())
+  closedAt     DateTime?
+  metadata     Json?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model UserPreference {
+  id            String @id @default(cuid())
+  userId        String @unique
+  defaultSymbol String @default("R_100")
+  defaultAmount Float  @default(10)
+  theme         String @default("dark")
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
